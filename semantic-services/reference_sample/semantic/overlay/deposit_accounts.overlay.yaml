@@ -1,0 +1,68 @@
+overlay_version: 1
+data_product: dp_deposit_accounts
+hierarchy:
+  bank: bnk_dbk
+  lob: lob_cb
+  sub_lob: slob_cb_retail
+  domain: dom_deposits
+  path: dbk.cb.retail.deposits.deposit_accounts
+ossie:
+  spec_version: "0.3.0.dev0"
+  semantic_model: {name: deposit_accounts, version: 1.0.0, file: semantic/ossie/models/deposit_accounts.semantic_model.yaml}
+  ontology:       {name: dummy_bank,       version: 1.0.0, file: semantic/ossie/ontology/dummy_bank.ontology.yaml}
+  mapping:        {name: deposit_accounts_mapping, version: 1.0.0, file: semantic/ossie/mappings/deposit_accounts.mapping.yaml}
+owners:
+  data_owner: deposits-data-owners
+  approvers_for_change: [deposits-data-owners]
+
+graphql:
+  prefix: Dep
+  types:
+    account: DepAccount
+    account_holder: DepAccountHolder
+  root_fields:
+    depositAccount: {operation: dep.account.getById}
+  fields:
+    account:
+      account_id:        {public: accountId,        classification: confidential}
+      account_type:      {public: accountType,      classification: internal}
+      product_code:      {public: productCode,      classification: internal}
+      product_name:      {public: productName,      classification: internal}
+      status:            {public: status,           classification: internal}
+      currency:          {public: currency,         classification: internal}
+      opened_on:         {public: openedOn,         classification: internal}
+      closed_on:         {public: closedOn,         classification: internal}
+      current_balance:   {public: currentBalance,   classification: confidential, composed_into: Money(currency)}
+      available_balance: {public: availableBalance, classification: confidential, composed_into: Money(currency)}
+      balance_as_of:     {public: balanceAsOf,      classification: internal}
+    account_holder:
+      holder_role:    {public: role,          classification: internal}
+      effective_from: {public: effectiveFrom, classification: internal}
+      effective_to:   {public: effectiveTo,   classification: internal}
+      # account_id and customer_id surface as the `account` and `customer` relations, not as raw IDs
+
+policy:
+  required_scopes: [deposits:account:read]
+  # Access is derived from the caller's role on the account, evaluated per account.
+  row_scope: >
+    account_id IN (SELECT account_id FROM account_holder
+                   WHERE customer_id IN (:caller_customer_ids)
+                     AND holder_role IN (:permitted_roles)
+                     AND effective_from <= CURRENT_DATE
+                     AND (effective_to IS NULL OR effective_to >= CURRENT_DATE))
+  role_permissions:
+    OWNER:           {balances: true,  transactions: true}
+    JOINT_OWNER:     {balances: true,  transactions: true}
+    AUTHORIZED_USER: {balances: true,  transactions: true}
+    BENEFICIARY:     {balances: false, transactions: false}
+  purposes: [SELF_SERVICE, SERVICING, FRAUD_REVIEW]
+
+freshness:
+  sla: PT15M
+  watermark_column: balance_as_of
+  stale_after: PT1H
+
+limits:
+  timeout_ms: 1500
+  row_limit: 200
+  max_concurrency: 40

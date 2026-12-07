@@ -1,0 +1,70 @@
+# Semantic Services tutorials
+
+Design material for a read-only **Semantic Services platform** on AWS for a financial firm. The platform serves governed semantic reads across LoBs and domains through typed GraphQL and natural-language APIs. Customer 360 is use case 1, not the scope.
+
+Key design choices:
+
+* **DataHub** is the single source of truth for metadata.
+* **[Apache Ossie](https://github.com/apache/ossie)** (formerly Open Semantic Interchange) is the interchange format for semantic models, ontologies, and mappings, validated by the control plane's validation gates.
+* **Neptune, OpenSearch, ElastiCache, and S3 bundles** are derived, rebuildable projections of a pinned DataHub snapshot plus approved artifacts.
+* A **control-plane API** publishes versioned releases. The **query API** serves only the active release and enforces live entitlements.
+
+All data and names are synthetic.
+
+## Start here
+
+| File | Purpose |
+| ----- | ----- |
+| [SEMANTIC_SERVICES_TUTORIALS.md](SEMANTIC_SERVICES_TUTORIALS.md) | **Current** architecture instructions. Attach it to an AI assistant to produce the proposal. It includes the design requirements, API surface, Ossie validation gates, diagrams, and a pointer to the sample. |
+| [reference_sample/](reference_sample/README.md) | Validated reference sample (a fictional bank): hierarchy, catalog, Ossie documents, platform overlay, GraphQL modules, RDF and SHACL, sample data, and checks. |
+| [IMPLEMENTATION.md](IMPLEMENTATION.md) | Phased implementation plan, with a proposed repository layout that separates the control plane, query service, and registry. |
+| [END_TO_END_FLOW.md](END_TO_END_FLOW.md) | Sunny-day flow from product registration through approval, release, and a customer query. |
+| [registry/](registry/README.md) | Postgres registry design: data model, change lifecycle (`DRAFT` to `PUBLISHED`), approval rules, and a schema tested on a real PostgreSQL. |
+| [NAMING_STANDARDS.md](NAMING_STANDARDS.md) | Naming conventions for files, identifiers, GraphQL, and operations. |
+
+## Contents
+
+```
+semantic-services/
+├── SEMANTIC_SERVICES_TUTORIALS.md      Current instructions
+├── IMPLEMENTATION.md                   Phased implementation plan
+├── END_TO_END_FLOW.md                  Sunny-day flow, registration to query
+├── NAMING_STANDARDS.md                 Naming conventions
+├── README.md
+├── reference_sample/                   Reference sample (own README)
+├── registry/                           Postgres registry: schema, workflow design, tests
+├── diagrams/                           SVG diagrams used by the current instructions
+│   └── archive/v6/                     SVG diagrams used by the archived v6
+└── archive/                            Superseded versions kept for reference
+    └── SEMANTIC_SERVICES_TUTORIALS_V6.md
+```
+
+## Version history
+
+| Version | Change |
+| ----- | ----- |
+| v6 | Reframed as a domain-agnostic Semantic Services platform. Added Apache Ossie, DataHub as metadata source of truth, a merged consumer class, control-plane and GraphQL API surface, Ossie CI/CD gates, and SVG block diagrams with rounded orthogonal connectors. Archived in [archive/](archive). |
+| v7 (current) | Integrated the reference sample and corrected the design where it disagreed: cross-domain links are overlay edges, one ontology with IRIs prefixed per domain, reified n-ary relationships, and SHACL-SPARQL for cross-entity rules. Replaced the Git and CI/CD authoring flow with a Postgres registry and a control-plane change workflow: Ossie gates now run in the control plane on submit, and the API, diagrams, and sequence diagram follow. Files are now unversioned, and older versions live in `archive/`. |
+
+Earlier versions (v3 to v5, the original Customer 360 instructions and their diagram revisions) were removed.
+
+## Diagrams
+
+* Block diagrams (C4 L1 to L3, deployment, control-plane Ossie validation gates) are hand-built SVGs in [diagrams/](diagrams). Edit the SVG directly. The current instructions reference the files. The archived v6 uses its own copies in [diagrams/archive/v6/](diagrams/archive/v6).
+* Sequence diagrams are Mermaid blocks inside the instructions. VS Code's built-in Markdown preview renders Mermaid in recent versions. Older versions need a Mermaid preview extension.
+* Mermaid cannot draw rounded orthogonal connectors, which is why the block diagrams are SVG.
+
+## Validate the sample
+
+The Ossie documents are checked with the Apache Ossie validator, and everything else with the sample's script. See [reference_sample/README.md](reference_sample/README.md#run-the-checks) for the commands. Run the script below from this folder.
+
+```sh
+pip install pyyaml graphql-core rdflib pyshacl
+python reference_sample/tools/validate_sample.py
+```
+
+## Caveats
+
+* Apache Ossie is incubating, and the spec version used here is `0.3.0.dev0`. Pin and re-verify against the release the firm adopts.
+* The GraphQL, RDF, and SHACL files in the sample are hand-written stand-ins for what the platform compiler would generate.
+* Nothing here is validated against a real DataHub, AWS, or Snowflake deployment.

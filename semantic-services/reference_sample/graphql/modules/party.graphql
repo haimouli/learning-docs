@@ -1,0 +1,32 @@
+# Party domain (dom_party), data product dp_customer_master. Type prefix: Party.
+# Source of truth: Ossie model customer_master + overlay customer_master.overlay.yaml.
+
+extend type Query {
+  "Customer by enterprise ID. The ID identifies the subject and never grants access."
+  customer(customerId: ID!): PartyCustomer
+}
+
+enum PartyType {
+  PERSON
+  ORGANIZATION
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  CLOSED
+}
+
+type PartyCustomer {
+  customerId: ID!
+  partyType: PartyType!
+  displayName: String!
+  givenName: String
+  familyName: String
+  segment: String
+  status: CustomerStatus!
+  countryCode: String
+  "Masked unless the caller holds the party:pii:full scope."
+  email: String
+  customerSince: Date
+}

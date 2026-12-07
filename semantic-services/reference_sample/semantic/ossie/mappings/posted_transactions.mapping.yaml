@@ -1,0 +1,70 @@
+version: "0.3.0.dev0"
+name: posted_transactions_mapping
+description: >
+  Populates the Transaction concept from the posted_transactions semantic model.
+  Transaction.posted_to references Account objects by account ID, which deposit_accounts_mapping populates.
+ontology_ref:
+  name: dummy_bank
+  iri: ../ontology/dummy_bank.ontology.yaml
+semantic_model_ref:
+  name: posted_transactions
+  iri: ../models/posted_transactions.semantic_model.yaml
+concept_mappings:
+
+  - concept: Transaction
+    object_mappings:
+      - referent_mappings:
+          - relationship: id
+            expression: "posted_transaction.transaction_id"
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - relationship: id
+              expression: "posted_transaction.transaction_id"
+        children:
+          - relationship: posted_to
+            object_mapping:
+              concept: Account
+              referent_mappings:
+                - relationship: id
+                  expression: "posted_transaction.account_id"
+          - relationship: posted_at
+            object_mapping:
+              concept: DateTime
+              expression: "posted_transaction.posted_at"
+          - relationship: posted_date
+            object_mapping:
+              concept: Date
+              expression: "posted_transaction.posted_date"
+          - relationship: amount
+            object_mapping:
+              concept: TransactionAmount
+              expression: "posted_transaction.amount"
+          - relationship: currency
+            object_mapping:
+              concept: CurrencyCode
+              expression: "posted_transaction.currency"
+          - relationship: direction
+            object_mapping:
+              concept: TransactionDirection
+              expression: "posted_transaction.direction"
+          - relationship: transaction_type
+            object_mapping:
+              concept: TransactionType
+              expression: "posted_transaction.transaction_type"
+          - relationship: description
+            object_mapping:
+              concept: TransactionDescription
+              expression: "posted_transaction.description"
+          - relationship: merchant
+            object_mapping:
+              concept: MerchantName
+              expression: "posted_transaction.merchant_name"
+          - relationship: category
+            object_mapping:
+              concept: TransactionCategory
+              expression: "posted_transaction.category"
+          - relationship: channel
+            object_mapping:
+              concept: Channel
+              expression: "posted_transaction.channel"

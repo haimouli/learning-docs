@@ -1,0 +1,95 @@
+version: "0.3.0.dev0"
+name: deposit_accounts
+description: Deposit accounts and their holders for Dummy Bank. Owned by the Deposits domain (dom_deposits).
+ai_context:
+  instructions: "Use for account details, balances, and who holds an account in which role."
+datasets:
+  - name: account
+    source: dbk_deposits.core.account_v
+    primary_key: [account_id]
+    description: One row per deposit account.
+    ai_context:
+      synonyms: ["deposit account", "checking", "savings", "money market"]
+      examples:
+        - "Show the open accounts for customer C100"
+        - "What is the balance of account A1001?"
+    fields:
+      - name: account_id
+        expression: {sql: account_id}
+        datatype: String
+      - name: account_type
+        expression: {sql: account_type}
+        datatype: String
+        description: CHECKING, SAVINGS, MONEY_MARKET, or CERTIFICATE.
+      - name: product_code
+        expression: {sql: product_code}
+        datatype: String
+      - name: product_name
+        expression: {sql: product_name}
+        datatype: String
+      - name: status
+        expression: {sql: status}
+        datatype: String
+        description: OPEN, CLOSED, or FROZEN.
+      - name: currency
+        expression: {sql: currency}
+        datatype: String
+        description: ISO 4217 currency code of the account.
+      - name: opened_on
+        expression: {sql: opened_on}
+        datatype: Date
+        dimension: {is_time: true}
+      - name: closed_on
+        expression: {sql: closed_on}
+        datatype: Date
+        dimension: {is_time: true}
+      - name: current_balance
+        expression: {sql: current_balance}
+        datatype: Decimal
+        description: Ledger balance in the account currency as of balance_as_of.
+      - name: available_balance
+        expression: {sql: available_balance}
+        datatype: Decimal
+      - name: balance_as_of
+        expression: {sql: balance_as_of}
+        datatype: DateTimeTz
+        dimension: {is_time: true}
+    metrics:
+      - name: open_account_count
+        expression: {sql: "COUNT(DISTINCT CASE WHEN status = 'OPEN' THEN account_id END)"}
+        datatype: Integer
+
+  - name: account_holder
+    source: dbk_deposits.core.account_holder_v
+    primary_key: [account_id, customer_id, holder_role, effective_from]
+    description: Which customer holds which account in which role, over an effective period.
+    ai_context:
+      synonyms: ["account owner", "joint holder", "authorized user"]
+    fields:
+      - name: account_id
+        expression: {sql: account_id}
+        datatype: String
+      - name: customer_id
+        expression: {sql: customer_id}
+        datatype: String
+        description: Enterprise customer ID owned by the Party domain.
+      - name: holder_role
+        expression: {sql: holder_role}
+        datatype: String
+        description: OWNER, JOINT_OWNER, AUTHORIZED_USER, or BENEFICIARY.
+      - name: effective_from
+        expression: {sql: effective_from}
+        datatype: Date
+        dimension: {is_time: true}
+      - name: effective_to
+        expression: {sql: effective_to}
+        datatype: Date
+        dimension: {is_time: true}
+
+relationships:
+  - name: account_holder_to_account
+    from: account_holder
+    to: account
+    from_columns: [account_id]
+    to_columns: [account_id]
+    cardinality: ManyToOne

@@ -1,0 +1,75 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix party:  <https://data.dummybank.example/ns/party#> .
+@prefix dep:    <https://data.dummybank.example/ns/deposits#> .
+@prefix shape:  <https://data.dummybank.example/shapes/deposits#> .
+
+# SHACL shapes for the Deposits domain.
+
+<https://data.dummybank.example/shapes/deposits> a owl:Ontology ;
+    sh:declare [ sh:prefix "dep" ; sh:namespace "https://data.dummybank.example/ns/deposits#"^^xsd:anyURI ] ,
+               [ sh:prefix "party" ; sh:namespace "https://data.dummybank.example/ns/party#"^^xsd:anyURI ] .
+
+shape:AccountShape a sh:NodeShape ;
+    sh:targetClass dep:Account ;
+    sh:property [
+        sh:path dep:accountId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:pattern "^A[0-9]+$" ] ;
+    sh:property [
+        sh:path dep:accountType ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "CHECKING" "SAVINGS" "MONEY_MARKET" "CERTIFICATE" ) ] ;
+    sh:property [
+        sh:path dep:productName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path dep:status ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "OPEN" "CLOSED" "FROZEN" ) ] ;
+    sh:property [
+        sh:path dep:currency ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "USD" "CAD" "EUR" "GBP" ) ] ;
+    sh:property [
+        sh:path dep:openedOn ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path dep:closedOn ; sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path dep:currentBalance ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path dep:availableBalance ; sh:datatype xsd:decimal ; sh:maxCount 1 ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "A closed account must have a closedOn date." ;
+        sh:prefixes <https://data.dummybank.example/shapes/deposits> ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dep:status "CLOSED" .
+                FILTER NOT EXISTS { $this dep:closedOn ?closed }
+            }""" ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "An open account needs at least one current OWNER or JOINT_OWNER holding." ;
+        sh:prefixes <https://data.dummybank.example/shapes/deposits> ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dep:status "OPEN" .
+                FILTER NOT EXISTS {
+                    ?h dep:holdingAccount $this ; dep:holdingRole ?role .
+                    FILTER (?role IN ("OWNER", "JOINT_OWNER"))
+                    FILTER NOT EXISTS { ?h dep:effectiveTo ?end }
+                }
+            }""" ] .
+
+shape:HoldingShape a sh:NodeShape ;
+    sh:targetClass dep:Holding ;
+    sh:property [
+        sh:path dep:holdingAccount ; sh:class dep:Account ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "A holding must reference exactly one account." ] ;
+    sh:property [
+        sh:path dep:holdingCustomer ; sh:class party:Customer ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "A holding must reference exactly one existing customer." ] ;
+    sh:property [
+        sh:path dep:holdingRole ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "OWNER" "JOINT_OWNER" "AUTHORIZED_USER" "BENEFICIARY" ) ] ;
+    sh:property [
+        sh:path dep:effectiveFrom ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path dep:effectiveTo ; sh:datatype xsd:date ; sh:maxCount 1 ] .

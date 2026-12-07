@@ -1,0 +1,20 @@
+# DataHub Data Product definition (DataHub-owned fields only; semantic contracts live under semantic/).
+id: dp_customer_master
+domain: urn:li:domain:dom_party
+display_name: Customer Master
+description: Governed customer (party) records and the mapping from the enterprise customer ID to source-system keys.
+assets:
+  - urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_party.core.customer_v,PROD)
+  - urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_party.core.customer_identity_v,PROD)
+owners:
+  - id: urn:li:corpGroup:party-data-owners
+    type: DATAOWNER
+  - id: urn:li:corpGroup:enterprise-ontology-stewards
+    type: BUSINESS_OWNER
+properties:
+  hierarchy_path: dbk.ent.shared.party.customer_master
+  tier: enterprise-shared
+terms:
+  - urn:li:glossaryTerm:Customer
+tags:
+  - urn:li:tag:pii

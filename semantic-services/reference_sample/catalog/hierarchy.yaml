@@ -1,0 +1,58 @@
+# Dummy Bank organizational hierarchy.
+# Bank -> LoB -> Sub-LoB -> Domain -> Data Product -> Logical Dataset -> Physical Dataset
+#
+# `id` is the stable identifier that every other file references. `slug` forms the readable path
+# (bank.lob.sub_lob.domain.product) and can change in a reorganization without breaking references.
+
+bank:
+  id: bnk_dbk
+  slug: dbk
+  name: Dummy Bank
+  lobs:
+    - id: lob_ent
+      slug: ent
+      name: Enterprise Data
+      sub_lobs:
+        - id: slob_ent_shared
+          slug: shared
+          name: Shared Data Services
+          domains:
+            - id: dom_party
+              slug: party
+              name: Party
+              description: Enterprise-governed party and customer identity. Other domains reference it and do not redefine it.
+              datahub_domain_urn: urn:li:domain:dom_party
+              data_products:
+                - id: dp_customer_master
+                  slug: customer_master
+                  name: Customer Master
+                  datahub_data_product_urn: urn:li:dataProduct:dp_customer_master
+
+    - id: lob_cb
+      slug: cb
+      name: Consumer Banking
+      sub_lobs:
+        - id: slob_cb_retail
+          slug: retail
+          name: Retail Banking
+          domains:
+            - id: dom_deposits
+              slug: deposits
+              name: Deposits
+              description: Checking, savings, money market, and certificate accounts and who holds them.
+              datahub_domain_urn: urn:li:domain:dom_deposits
+              data_products:
+                - id: dp_deposit_accounts
+                  slug: deposit_accounts
+                  name: Deposit Accounts
+                  datahub_data_product_urn: urn:li:dataProduct:dp_deposit_accounts
+            - id: dom_transactions
+              slug: transactions
+              name: Transactions
+              description: Posted ledger activity on deposit accounts.
+              datahub_domain_urn: urn:li:domain:dom_transactions
+              data_products:
+                - id: dp_posted_transactions
+                  slug: posted_transactions
+                  name: Posted Transactions
+                  datahub_data_product_urn: urn:li:dataProduct:dp_posted_transactions

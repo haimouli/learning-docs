@@ -1,0 +1,56 @@
+# Platform overlay for dp_customer_master. Holds what Apache Ossie does not carry:
+# ownership, GraphQL naming, field exposure and classification, policy, freshness, bindings, and limits.
+overlay_version: 1
+data_product: dp_customer_master
+hierarchy:
+  bank: bnk_dbk
+  lob: lob_ent
+  sub_lob: slob_ent_shared
+  domain: dom_party
+  path: dbk.ent.shared.party.customer_master
+ossie:
+  spec_version: "0.3.0.dev0"
+  semantic_model: {name: customer_master, version: 1.0.0, file: semantic/ossie/models/customer_master.semantic_model.yaml}
+  ontology:       {name: dummy_bank,    version: 1.0.0, file: semantic/ossie/ontology/dummy_bank.ontology.yaml}
+  mapping:        {name: customer_master_mapping, version: 1.0.0, file: semantic/ossie/mappings/customer_master.mapping.yaml}
+owners:
+  data_owner: party-data-owners
+  business_owner: enterprise-ontology-stewards
+  approvers_for_change: [party-data-owners, enterprise-ontology-stewards]
+enterprise_shared: true   # shared concepts change only with enterprise ontology steward approval
+
+graphql:
+  prefix: Party
+  types:
+    customer: PartyCustomer
+  root_fields:
+    customer: {operation: party.customer.getById}
+  fields:                              # logical field -> public field; omitted fields are not exposed
+    customer:
+      customer_id:    {public: customerId,    classification: internal}
+      party_type:     {public: partyType,     classification: internal}
+      given_name:     {public: givenName,     classification: pii}
+      family_name:    {public: familyName,    classification: pii}
+      display_name:   {public: displayName,   classification: pii}
+      segment:        {public: segment,       classification: internal}
+      status:         {public: status,        classification: internal}
+      country_code:   {public: countryCode,   classification: internal}
+      email:          {public: email,         classification: pii, masking: mask_email_unless_scope_pii_full}
+      customer_since: {public: customerSince, classification: internal}
+    customer_identity: {}              # internal only: no GraphQL type and no exposed fields
+
+policy:
+  required_scopes: [party:customer:read]
+  row_scope: "customer_id IN (:caller_customer_ids)"
+  purposes: [SELF_SERVICE, SERVICING, FRAUD_REVIEW]
+  masking_scopes: {pii_full: [party:pii:full]}
+
+freshness:
+  sla: PT15M
+  watermark_column: updated_at
+  stale_after: PT1H
+
+limits:
+  timeout_ms: 1500
+  row_limit: 100
+  max_concurrency: 40

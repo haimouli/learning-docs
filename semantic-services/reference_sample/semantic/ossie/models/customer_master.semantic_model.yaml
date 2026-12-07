@@ -1,0 +1,97 @@
+version: "0.3.0.dev0"
+name: customer_master
+description: Customer (party) records and identity keys for Dummy Bank. Owned by the Party domain (dom_party).
+ai_context:
+  instructions: "Use for who a customer is. Use the deposits model for accounts and the transactions model for activity."
+datasets:
+  - name: customer
+    source: dbk_party.core.customer_v
+    primary_key: [customer_id]
+    description: One row per enterprise customer (party), a person or an organization.
+    ai_context:
+      synonyms: ["client", "party", "member"]
+      examples:
+        - "Show customer C100"
+        - "Which customers are small business clients?"
+    fields:
+      - name: customer_id
+        expression: {sql: customer_id}
+        datatype: String
+        description: Opaque enterprise customer ID. Identifies the subject of a request and never confers access.
+      - name: party_type
+        expression: {sql: party_type}
+        datatype: String
+        description: PERSON or ORGANIZATION.
+      - name: given_name
+        expression: {sql: given_name}
+        datatype: String
+      - name: family_name
+        expression: {sql: family_name}
+        datatype: String
+      - name: display_name
+        expression: {sql: "COALESCE(legal_name, given_name || ' ' || family_name)"}
+        datatype: String
+        description: Legal name for organizations, otherwise given and family name.
+      - name: segment
+        expression: {sql: segment}
+        datatype: String
+      - name: status
+        expression: {sql: status}
+        datatype: String
+      - name: country_code
+        expression: {sql: country_code}
+        datatype: String
+      - name: email
+        expression: {sql: email}
+        datatype: String
+      - name: customer_since
+        expression: {sql: customer_since}
+        datatype: Date
+        dimension: {is_time: true}
+      - name: updated_at
+        expression: {sql: updated_at}
+        datatype: DateTimeTz
+        dimension: {is_time: true}
+    metrics:
+      - name: customer_count
+        expression: {sql: "COUNT(DISTINCT customer_id)"}
+        datatype: Integer
+        description: Number of distinct customers.
+
+  - name: customer_identity
+    source: dbk_party.core.customer_identity_v
+    primary_key: [customer_id, source_system, valid_from]
+    description: Maps the enterprise customer ID to source-system keys, with effective dates and match status.
+    fields:
+      - name: customer_id
+        expression: {sql: customer_id}
+        datatype: String
+      - name: source_system
+        expression: {sql: source_system}
+        datatype: String
+      - name: source_customer_key
+        expression: {sql: source_customer_key}
+        datatype: String
+      - name: valid_from
+        expression: {sql: valid_from}
+        datatype: Date
+        dimension: {is_time: true}
+      - name: valid_to
+        expression: {sql: valid_to}
+        datatype: Date
+        dimension: {is_time: true}
+      - name: match_status
+        expression: {sql: match_status}
+        datatype: String
+        description: MATCHED, MERGED, or UNRESOLVED.
+      - name: superseded_by_customer_id
+        expression: {sql: superseded_by_customer_id}
+        datatype: String
+
+relationships:
+  - name: customer_identity_to_customer
+    from: customer_identity
+    to: customer
+    from_columns: [customer_id]
+    to_columns: [customer_id]
+    cardinality: ManyToOne

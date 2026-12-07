@@ -1,0 +1,17 @@
+id: dp_deposit_accounts
+domain: urn:li:domain:dom_deposits
+display_name: Deposit Accounts
+description: Deposit account master data with balances and the account-to-customer holder relationships.
+assets:
+  - urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_deposits.core.account_v,PROD)
+  - urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_deposits.core.account_holder_v,PROD)
+owners:
+  - id: urn:li:corpGroup:deposits-data-owners
+    type: DATAOWNER
+properties:
+  hierarchy_path: dbk.cb.retail.deposits.deposit_accounts
+  tier: domain
+terms:
+  - urn:li:glossaryTerm:Account
+tags:
+  - urn:li:tag:confidential

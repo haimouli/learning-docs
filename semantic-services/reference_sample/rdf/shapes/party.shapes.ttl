@@ -1,0 +1,35 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix party:  <https://data.dummybank.example/ns/party#> .
+@prefix shape:  <https://data.dummybank.example/shapes/party#> .
+
+# SHACL shapes for the Party domain. Generated from the Ossie ontology `requires` constraints
+# plus structural facts (identity, cardinality). Hand-written here for review.
+
+<https://data.dummybank.example/shapes/party> a owl:Ontology .
+
+shape:CustomerShape a sh:NodeShape ;
+    sh:targetClass party:Customer ;
+    sh:property [
+        sh:path party:customerId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:pattern "^C[0-9]+$" ; sh:message "customerId must look like C100." ] ;
+    sh:property [
+        sh:path party:partyType ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "PERSON" "ORGANIZATION" ) ] ;
+    sh:property [
+        sh:path party:displayName ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:minLength 1 ] ;
+    sh:property [
+        sh:path party:segment ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path party:status ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "ACTIVE" "INACTIVE" "CLOSED" ) ] ;
+    sh:property [
+        sh:path party:country ; sh:datatype xsd:string ; sh:maxCount 1 ;
+        sh:pattern "^[A-Z]{2}$" ] ;
+    sh:property [
+        sh:path party:email ; sh:datatype xsd:string ; sh:maxCount 1 ;
+        sh:pattern "^[^@\\s]+@[^@\\s]+$" ] ;
+    sh:property [
+        sh:path party:customerSince ; sh:datatype xsd:date ; sh:maxCount 1 ] .

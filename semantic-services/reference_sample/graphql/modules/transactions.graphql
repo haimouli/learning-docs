@@ -1,0 +1,61 @@
+# Transactions domain (dom_transactions), data product dp_posted_transactions. Type prefix: Txn.
+# Source of truth: Ossie model posted_transactions + overlay posted_transactions.overlay.yaml.
+
+extend type Query {
+  "Posted transactions for an account, newest first. Keyset pagination on (postedAt, transactionId)."
+  postedTransactions(
+    accountId: ID!
+    window: DateRange
+    direction: TransactionDirection
+    first: Int = 50
+    after: String
+  ): TxnTransactionConnection!
+}
+
+enum TransactionDirection {
+  DEBIT
+  CREDIT
+}
+
+enum TransactionType {
+  CARD_PURCHASE
+  ACH
+  WIRE
+  ATM
+  TRANSFER
+  INTEREST
+  FEE
+}
+
+type TxnTransaction {
+  transactionId: ID!
+  postedAt: DateTime!
+  postedDate: Date!
+  "Positive amount. The direction says whether money left or entered the account."
+  amount: Money!
+  direction: TransactionDirection!
+  transactionType: TransactionType!
+  description: String
+  merchantName: String
+  category: String
+  channel: String
+}
+
+type TxnTransactionConnection {
+  edges: [TxnTransactionEdge!]!
+  pageInfo: PageInfo!
+}
+
+type TxnTransactionEdge {
+  cursor: String!
+  node: TxnTransaction!
+}
+
+"Account-grain activity totals served from the aggregate cache, never from a customer-wide total."
+type TxnActivitySummary {
+  currency: CurrencyCode!
+  totalDebits: Decimal!
+  totalCredits: Decimal!
+  transactionCount: Int!
+  meta: SectionMeta!
+}

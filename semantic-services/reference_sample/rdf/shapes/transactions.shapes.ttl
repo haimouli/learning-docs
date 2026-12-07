@@ -1,0 +1,51 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dep:    <https://data.dummybank.example/ns/deposits#> .
+@prefix txn:    <https://data.dummybank.example/ns/transactions#> .
+@prefix shape:  <https://data.dummybank.example/shapes/transactions#> .
+
+# SHACL shapes for the Transactions domain.
+
+<https://data.dummybank.example/shapes/transactions> a owl:Ontology ;
+    sh:declare [ sh:prefix "dep" ; sh:namespace "https://data.dummybank.example/ns/deposits#"^^xsd:anyURI ] ,
+               [ sh:prefix "txn" ; sh:namespace "https://data.dummybank.example/ns/transactions#"^^xsd:anyURI ] .
+
+shape:TransactionShape a sh:NodeShape ;
+    sh:targetClass txn:Transaction ;
+    sh:property [
+        sh:path txn:transactionId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:pattern "^T[0-9]+$" ] ;
+    sh:property [
+        sh:path txn:postedTo ; sh:class dep:Account ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "A transaction must post to exactly one existing account." ] ;
+    sh:property [
+        sh:path txn:postedAt ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path txn:postedDate ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [
+        sh:path txn:amount ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:minExclusive 0 ; sh:message "Amounts are positive; direction carries the sign." ] ;
+    sh:property [
+        sh:path txn:currency ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "USD" "CAD" "EUR" "GBP" ) ] ;
+    sh:property [
+        sh:path txn:direction ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "DEBIT" "CREDIT" ) ] ;
+    sh:property [
+        sh:path txn:transactionType ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "CARD_PURCHASE" "ACH" "WIRE" "ATM" "TRANSFER" "INTEREST" "FEE" ) ] ;
+    sh:property [ sh:path txn:description ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path txn:merchant ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path txn:category ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path txn:channel ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "A transaction currency must equal the currency of its account." ;
+        sh:prefixes <https://data.dummybank.example/shapes/transactions> ;
+        sh:select """
+            SELECT $this WHERE {
+                $this txn:currency ?c ; txn:postedTo ?account .
+                ?account dep:currency ?accountCurrency .
+                FILTER (?c != ?accountCurrency)
+            }""" ] .

@@ -1,0 +1,119 @@
+# Approved operations. The model or a GraphQL resolver selects an operation ID and typed arguments.
+# Templates are parameterized. Authorization scope is server-derived and is never a caller argument.
+overlay_version: 1
+operations:
+  - id: party.customer.getById
+    data_product: dp_customer_master
+    kind: read
+    inputs:
+      customerId: {type: ID, required: true, source: caller}
+    server_derived: [caller_customer_ids]
+    returns: PartyCustomer
+    mandatory_scope: "customer_id IN (:caller_customer_ids) AND customer_id = :customerId"
+    binding:
+      engine: snowflake
+      sql: >
+        SELECT customer_id, party_type, given_name, family_name, COALESCE(legal_name, given_name || ' ' || family_name) AS display_name,
+               segment, status, country_code, email, customer_since, updated_at
+        FROM dbk_party.core.customer_v
+        WHERE customer_id = :customerId AND customer_id IN (:caller_customer_ids)
+    limits: {timeout_ms: 1500, row_limit: 1}
+
+  - id: dep.account.listByCustomer
+    data_product: dp_deposit_accounts
+    kind: read
+    inputs:
+      customerId: {type: ID, required: true, source: caller}
+      roles: {type: "[HolderRole]", required: false}
+      status: {type: "[AccountStatus]", required: false, default: [OPEN]}
+    server_derived: [caller_customer_ids, permitted_roles]
+    returns: DepAccountHolderConnection
+    mandatory_scope: "h.customer_id = :customerId AND h.customer_id IN (:caller_customer_ids) AND h.holder_role IN (:permitted_roles)"
+    binding:
+      engine: snowflake
+      sql: >
+        SELECT a.*, h.holder_role, h.effective_from, h.effective_to
+        FROM dbk_deposits.core.account_holder_v h
+        JOIN dbk_deposits.core.account_v a ON a.account_id = h.account_id
+        WHERE h.customer_id = :customerId
+          AND h.customer_id IN (:caller_customer_ids)
+          AND h.holder_role IN (:permitted_roles)
+          AND a.status IN (:status)
+          AND h.effective_from <= CURRENT_DATE AND (h.effective_to IS NULL OR h.effective_to >= CURRENT_DATE)
+        ORDER BY a.account_id
+    limits: {timeout_ms: 1500, row_limit: 200}
+
+  - id: dep.account.getById
+    data_product: dp_deposit_accounts
+    kind: read
+    inputs:
+      accountId: {type: ID, required: true}
+    server_derived: [permitted_account_ids]
+    returns: DepAccount
+    mandatory_scope: "account_id = :accountId AND account_id IN (:permitted_account_ids)"
+    binding:
+      engine: snowflake
+      sql: >
+        SELECT * FROM dbk_deposits.core.account_v
+        WHERE account_id = :accountId AND account_id IN (:permitted_account_ids)
+    limits: {timeout_ms: 1500, row_limit: 1}
+
+  - id: txn.transaction.listByAccount
+    data_product: dp_posted_transactions
+    kind: read
+    inputs:
+      accountId: {type: ID, required: true}
+      from: {type: Date, required: false}
+      to: {type: Date, required: false}
+      direction: {type: TransactionDirection, required: false}
+      first: {type: Int, required: false, default: 50, max: 100}
+      after: {type: Cursor, required: false}
+    server_derived: [permitted_account_ids]
+    returns: TxnTransactionConnection
+    mandatory_scope: "account_id = :accountId AND account_id IN (:permitted_account_ids)"
+    ordering: [posted_at DESC, transaction_id DESC]     # stable keyset pagination
+    binding:
+      primary:
+        engine: athena
+        sql: >
+          SELECT transaction_id, account_id, posted_at, posted_date, amount, currency, direction,
+                 transaction_type, description, merchant_name, category, channel
+          FROM dbk_transactions.posted_transaction
+          WHERE account_id = ? AND account_id IN (?)
+            AND posted_date BETWEEN ? AND ?
+            AND (? IS NULL OR direction = ?)
+            AND (posted_at, transaction_id) < (?, ?)
+          ORDER BY posted_at DESC, transaction_id DESC
+          LIMIT ?
+      fallback:
+        engine: snowflake
+        approved_equivalent: true
+        sql: >
+          SELECT transaction_id, account_id, posted_at, posted_date, amount, currency, direction,
+                 transaction_type, description, merchant_name, category, channel
+          FROM dbk_txn.core.posted_transaction_v
+          WHERE account_id = :accountId AND account_id IN (:permitted_account_ids)
+            AND posted_date BETWEEN :from AND :to
+            AND (:direction IS NULL OR direction = :direction)
+            AND (posted_at, transaction_id) < (:afterPostedAt, :afterTransactionId)
+          ORDER BY posted_at DESC, transaction_id DESC
+          LIMIT :first
+    limits: {timeout_ms: 2500, row_limit: 100}
+
+  - id: customer360.summary.get
+    kind: composite          # composes the operations above; each part is authorized separately
+    data_product: null
+    returns: Customer360
+    inputs:
+      customerId: {type: ID, required: true}
+      sections: {type: "[Customer360Section]", required: false}
+      window: {type: DateRange, required: false}
+    parts:
+      profile:      party.customer.getById
+      deposits:     dep.account.listByCustomer
+      transactions: txn.transaction.listByAccount   # one call per permitted account, merged by posted_at
+    failure_policy:
+      profile: fail_closed
+      deposits: fail_closed
+      transactions: section_unavailable   # a failed optional section is reported without hiding other sections
+    limits: {timeout_ms: 4000, max_parallel_parts: 4}

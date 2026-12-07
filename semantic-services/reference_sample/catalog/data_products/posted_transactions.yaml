@@ -1,0 +1,17 @@
+id: dp_posted_transactions
+domain: urn:li:domain:dom_transactions
+display_name: Posted Transactions
+description: Immutable posted ledger events on deposit accounts. Pending activity is out of scope for this product.
+assets:
+  - urn:li:dataset:(urn:li:dataPlatform:glue,dbk_transactions.posted_transaction,PROD)
+  - urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_txn.core.posted_transaction_v,PROD)
+owners:
+  - id: urn:li:corpGroup:transactions-data-owners
+    type: DATAOWNER
+properties:
+  hierarchy_path: dbk.cb.retail.transactions.posted_transactions
+  tier: domain
+terms:
+  - urn:li:glossaryTerm:Transaction
+tags:
+  - urn:li:tag:confidential

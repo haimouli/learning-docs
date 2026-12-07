@@ -1,0 +1,108 @@
+# Physical datasets registered in DataHub by ingestion (Snowflake and Glue/Iceberg connectors).
+# Product deployment pipelines create the objects; ingestion registers them. Types are source-native.
+
+physical_datasets:
+  - id: pd_sf_customer_v
+    urn: urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_party.core.customer_v,PROD)
+    platform: snowflake
+    name: dbk_party.core.customer_v
+    kind: view
+    columns:
+      - {name: CUSTOMER_ID, type: VARCHAR(20), classification: internal}
+      - {name: PARTY_TYPE, type: VARCHAR(16), classification: internal}
+      - {name: GIVEN_NAME, type: VARCHAR(100), classification: pii}
+      - {name: FAMILY_NAME, type: VARCHAR(100), classification: pii}
+      - {name: LEGAL_NAME, type: VARCHAR(200), classification: internal}
+      - {name: SEGMENT, type: VARCHAR(32), classification: internal}
+      - {name: STATUS, type: VARCHAR(16), classification: internal}
+      - {name: COUNTRY_CODE, type: CHAR(2), classification: internal}
+      - {name: EMAIL, type: VARCHAR(254), classification: pii}
+      - {name: CUSTOMER_SINCE, type: DATE, classification: internal}
+      - {name: UPDATED_AT, type: TIMESTAMP_TZ, classification: internal}
+
+  - id: pd_sf_customer_identity_v
+    urn: urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_party.core.customer_identity_v,PROD)
+    platform: snowflake
+    name: dbk_party.core.customer_identity_v
+    kind: view
+    columns:
+      - {name: CUSTOMER_ID, type: VARCHAR(20), classification: internal}
+      - {name: SOURCE_SYSTEM, type: VARCHAR(32), classification: internal}
+      - {name: SOURCE_CUSTOMER_KEY, type: VARCHAR(64), classification: confidential}
+      - {name: VALID_FROM, type: DATE, classification: internal}
+      - {name: VALID_TO, type: DATE, classification: internal}
+      - {name: MATCH_STATUS, type: VARCHAR(16), classification: internal}
+      - {name: SUPERSEDED_BY_CUSTOMER_ID, type: VARCHAR(20), classification: internal}
+
+  - id: pd_sf_account_v
+    urn: urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_deposits.core.account_v,PROD)
+    platform: snowflake
+    name: dbk_deposits.core.account_v
+    kind: view
+    columns:
+      - {name: ACCOUNT_ID, type: VARCHAR(20), classification: confidential}
+      - {name: ACCOUNT_TYPE, type: VARCHAR(24), classification: internal}
+      - {name: PRODUCT_CODE, type: VARCHAR(16), classification: internal}
+      - {name: PRODUCT_NAME, type: VARCHAR(100), classification: internal}
+      - {name: STATUS, type: VARCHAR(16), classification: internal}
+      - {name: CURRENCY, type: CHAR(3), classification: internal}
+      - {name: OPENED_ON, type: DATE, classification: internal}
+      - {name: CLOSED_ON, type: DATE, classification: internal}
+      - {name: CURRENT_BALANCE, type: NUMBER(18,2), classification: confidential}
+      - {name: AVAILABLE_BALANCE, type: NUMBER(18,2), classification: confidential}
+      - {name: BALANCE_AS_OF, type: TIMESTAMP_TZ, classification: internal}
+
+  - id: pd_sf_account_holder_v
+    urn: urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_deposits.core.account_holder_v,PROD)
+    platform: snowflake
+    name: dbk_deposits.core.account_holder_v
+    kind: view
+    columns:
+      - {name: ACCOUNT_ID, type: VARCHAR(20), classification: confidential}
+      - {name: CUSTOMER_ID, type: VARCHAR(20), classification: internal}
+      - {name: HOLDER_ROLE, type: VARCHAR(24), classification: internal}
+      - {name: EFFECTIVE_FROM, type: DATE, classification: internal}
+      - {name: EFFECTIVE_TO, type: DATE, classification: internal}
+
+  - id: pd_ice_posted_transaction
+    urn: urn:li:dataset:(urn:li:dataPlatform:glue,dbk_transactions.posted_transaction,PROD)
+    platform: glue
+    format: iceberg
+    name: dbk_transactions.posted_transaction
+    kind: table
+    partitioned_by: [day(posted_at), bucket(32, account_id)]
+    columns:
+      - {name: transaction_id, type: string, classification: confidential}
+      - {name: account_id, type: string, classification: confidential}
+      - {name: posted_at, type: timestamp, classification: internal}
+      - {name: posted_date, type: date, classification: internal}
+      - {name: amount, type: "decimal(18,2)", classification: confidential}
+      - {name: currency, type: string, classification: internal}
+      - {name: direction, type: string, classification: internal}
+      - {name: transaction_type, type: string, classification: internal}
+      - {name: description, type: string, classification: confidential}
+      - {name: merchant_name, type: string, classification: confidential}
+      - {name: category, type: string, classification: internal}
+      - {name: channel, type: string, classification: internal}
+      - {name: source_event_id, type: string, classification: internal}
+
+  - id: pd_sf_posted_transaction_v
+    urn: urn:li:dataset:(urn:li:dataPlatform:snowflake,dbk_txn.core.posted_transaction_v,PROD)
+    platform: snowflake
+    name: dbk_txn.core.posted_transaction_v
+    kind: view
+    equivalent_to: pd_ice_posted_transaction
+    columns:
+      - {name: TRANSACTION_ID, type: VARCHAR(32), classification: confidential}
+      - {name: ACCOUNT_ID, type: VARCHAR(20), classification: confidential}
+      - {name: POSTED_AT, type: TIMESTAMP_TZ, classification: internal}
+      - {name: POSTED_DATE, type: DATE, classification: internal}
+      - {name: AMOUNT, type: NUMBER(18,2), classification: confidential}
+      - {name: CURRENCY, type: CHAR(3), classification: internal}
+      - {name: DIRECTION, type: VARCHAR(8), classification: internal}
+      - {name: TRANSACTION_TYPE, type: VARCHAR(24), classification: internal}
+      - {name: DESCRIPTION, type: VARCHAR(256), classification: confidential}
+      - {name: MERCHANT_NAME, type: VARCHAR(128), classification: confidential}
+      - {name: CATEGORY, type: VARCHAR(32), classification: internal}
+      - {name: CHANNEL, type: VARCHAR(16), classification: internal}
+      - {name: SOURCE_EVENT_ID, type: VARCHAR(64), classification: internal}

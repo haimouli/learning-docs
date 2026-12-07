@@ -1,0 +1,75 @@
+{
+  "variables": {
+    "customerId": "C100",
+    "window": { "from": "2026-11-06", "to": "2026-12-06" }
+  },
+  "response": {
+    "data": {
+      "customer360": {
+        "customerId": "C100",
+        "traceId": "7c1e5f0a-3b7d-4c2a-9a52-2f8e61d0b9a4",
+        "profile": {
+          "meta": { "state": "AVAILABLE", "asOf": "2026-11-30T14:05:00Z", "releaseId": "rel_2026_12_06_001" },
+          "customer": {
+            "customerId": "C100",
+            "displayName": "Ava Martin",
+            "segment": "MASS_AFFLUENT",
+            "status": "ACTIVE",
+            "email": "a***@example.test"
+          }
+        },
+        "deposits": {
+          "meta": { "state": "AVAILABLE", "asOf": "2026-12-05T23:59:59Z", "releaseId": "rel_2026_12_06_001" },
+          "accounts": [
+            {
+              "role": "OWNER",
+              "account": {
+                "accountId": "A1001",
+                "accountType": "CHECKING",
+                "productName": "Everyday Checking",
+                "status": "OPEN",
+                "currentBalance": { "amount": "4820.55", "currency": "USD" },
+                "balanceAsOf": "2026-12-05T23:59:59Z"
+              }
+            },
+            {
+              "role": "OWNER",
+              "account": {
+                "accountId": "A1002",
+                "accountType": "SAVINGS",
+                "productName": "High Yield Savings",
+                "status": "OPEN",
+                "currentBalance": { "amount": "25100.00", "currency": "USD" },
+                "balanceAsOf": "2026-12-05T23:59:59Z"
+              }
+            },
+            {
+              "role": "AUTHORIZED_USER",
+              "account": {
+                "accountId": "A1003",
+                "accountType": "MONEY_MARKET",
+                "productName": "Money Market Plus",
+                "status": "OPEN",
+                "currentBalance": { "amount": "9800.10", "currency": "CAD" },
+                "balanceAsOf": "2026-12-05T23:59:59Z"
+              }
+            }
+          ]
+        },
+        "transactions": {
+          "meta": { "state": "AVAILABLE", "asOf": "2026-12-06T18:55:00Z", "releaseId": "rel_2026_12_06_001" },
+          "items": {
+            "pageInfo": { "hasNextPage": true, "endCursor": "cur_T900004" },
+            "edges": [
+              { "cursor": "cur_T900001", "node": { "transactionId": "T900001", "postedAt": "2026-12-05T14:22:10Z", "amount": { "amount": "54.20", "currency": "USD" }, "direction": "DEBIT", "transactionType": "CARD_PURCHASE", "description": "GROCERY MART #214", "account": { "accountId": "A1001" } } },
+              { "cursor": "cur_T900002", "node": { "transactionId": "T900002", "postedAt": "2026-12-04T09:00:00Z", "amount": { "amount": "3200.00", "currency": "USD" }, "direction": "CREDIT", "transactionType": "ACH", "description": "PAYROLL ACME CORP", "account": { "accountId": "A1001" } } },
+              { "cursor": "cur_T900003", "node": { "transactionId": "T900003", "postedAt": "2026-12-03T18:41:55Z", "amount": { "amount": "12.99", "currency": "USD" }, "direction": "DEBIT", "transactionType": "CARD_PURCHASE", "description": "STREAMING SVC", "account": { "accountId": "A1001" } } },
+              { "cursor": "cur_T900008", "node": { "transactionId": "T900008", "postedAt": "2026-12-02T10:30:00Z", "amount": { "amount": "120.00", "currency": "CAD" }, "direction": "DEBIT", "transactionType": "TRANSFER", "description": "TRANSFER TO CHK", "account": { "accountId": "A1003" } } },
+              { "cursor": "cur_T900004", "node": { "transactionId": "T900004", "postedAt": "2026-12-01T08:00:00Z", "amount": { "amount": "1450.00", "currency": "USD" }, "direction": "DEBIT", "transactionType": "ACH", "description": "RENT DEC", "account": { "accountId": "A1001" } } }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+# Deposits domain (dom_deposits), data product dp_deposit_accounts. Type prefix: Dep.
+# Source of truth: Ossie model deposit_accounts + overlay deposit_accounts.overlay.yaml.
+
+extend type Query {
+  "Account by ID. Returned only when the caller holds a permitted role on the account."
+  depositAccount(accountId: ID!): DepAccount
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  MONEY_MARKET
+  CERTIFICATE
+}
+
+enum AccountStatus {
+  OPEN
+  CLOSED
+  FROZEN
+}
+
+enum HolderRole {
+  OWNER
+  JOINT_OWNER
+  AUTHORIZED_USER
+  BENEFICIARY
+}
+
+type DepAccount {
+  accountId: ID!
+  accountType: AccountType!
+  productCode: String
+  productName: String!
+  status: AccountStatus!
+  currency: CurrencyCode!
+  openedOn: Date!
+  closedOn: Date
+  currentBalance: Money!
+  availableBalance: Money
+  balanceAsOf: DateTime
+  "Holders the caller is entitled to see."
+  holders: [DepAccountHolder!]!
+}
+
+"A customer's role on an account over an effective period."
+type DepAccountHolder {
+  role: HolderRole!
+  effectiveFrom: Date!
+  effectiveTo: Date
+  account: DepAccount!
+}
+
+type DepAccountHolderConnection {
+  edges: [DepAccountHolderEdge!]!
+  pageInfo: PageInfo!
+}
+
+type DepAccountHolderEdge {
+  cursor: String!
+  node: DepAccountHolder!
+}

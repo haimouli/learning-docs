@@ -1,0 +1,22 @@
+query PostedTransactionsPage($accountId: ID!, $after: String) {
+  postedTransactions(
+    accountId: $accountId
+    window: { from: "2026-11-06", to: "2026-12-06" }
+    direction: DEBIT
+    first: 25
+    after: $after
+  ) {
+    pageInfo { hasNextPage endCursor }
+    edges {
+      cursor
+      node {
+        transactionId
+        postedAt
+        amount { amount currency }
+        transactionType
+        merchantName
+        category
+      }
+    }
+  }
+}

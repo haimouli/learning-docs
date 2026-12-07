@@ -1,0 +1,35 @@
+# Contract-governed cross-domain relationships. Ossie semantic models cannot reference one another,
+# so cross-domain links are declared here and approved by the owners of both ends.
+# GraphQL relation fields and Neptune links are generated from these edges.
+overlay_version: 1
+edges:
+  - id: edge_holder_to_customer
+    description: An account holder row references the enterprise customer who holds the account.
+    from: {data_product: dp_deposit_accounts, logical_dataset: ld_dep_account_holder, field: customer_id}
+    to:   {data_product: dp_customer_master,  logical_dataset: ld_party_customer,      field: customer_id}
+    cardinality: ManyToOne
+    ontology_link: Account.held_by
+    graphql:
+      - {type: DepAccountHolder, field: customer, returns: PartyCustomer}
+      - {type: PartyCustomer, field: depositAccounts, returns: DepAccountHolderConnection, filter_args: [roles, status]}
+    owner_approvals: [deposits-data-owners, party-data-owners]
+    change_policy:
+      notify: [deposits-data-owners, party-data-owners, graphql-platform-team]
+      deprecation_window_days: 90
+      breaking_change_requires: enterprise-ontology-stewards
+
+  - id: edge_transaction_to_account
+    description: A posted transaction references the deposit account it posted to.
+    from: {data_product: dp_posted_transactions, logical_dataset: ld_txn_posted_transaction, field: account_id}
+    to:   {data_product: dp_deposit_accounts,    logical_dataset: ld_dep_account,            field: account_id}
+    cardinality: ManyToOne
+    ontology_link: Transaction.posted_to
+    graphql:
+      - {type: TxnTransaction, field: account, returns: DepAccount}
+      - {type: DepAccount, field: transactions, returns: TxnTransactionConnection, args: [first, after, window, direction]}
+      - {type: DepAccount, field: postedActivity30d, returns: TxnActivitySummary, source: aggregate agg_posted_30d_by_account_currency}
+    owner_approvals: [transactions-data-owners, deposits-data-owners]
+    change_policy:
+      notify: [transactions-data-owners, deposits-data-owners, graphql-platform-team]
+      deprecation_window_days: 90
+      breaking_change_requires: enterprise-ontology-stewards

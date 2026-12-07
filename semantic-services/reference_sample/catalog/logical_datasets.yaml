@@ -1,0 +1,49 @@
+# Logical datasets: what the data product means. Each is a dataset in an Apache Ossie semantic model.
+# Bindings point to physical datasets by `id`. One primary binding per logical dataset; a fallback must be an approved equivalent.
+
+logical_datasets:
+  - id: ld_party_customer
+    data_product: dp_customer_master
+    ossie_model: customer_master
+    ossie_dataset: customer
+    grain: One row per enterprise customer (party)
+    key: [customer_id]
+    bindings:
+      primary: pd_sf_customer_v
+
+  - id: ld_party_customer_identity
+    data_product: dp_customer_master
+    ossie_model: customer_master
+    ossie_dataset: customer_identity
+    grain: One row per customer, source system, and validity period
+    key: [customer_id, source_system, valid_from]
+    bindings:
+      primary: pd_sf_customer_identity_v
+
+  - id: ld_dep_account
+    data_product: dp_deposit_accounts
+    ossie_model: deposit_accounts
+    ossie_dataset: account
+    grain: One row per deposit account
+    key: [account_id]
+    bindings:
+      primary: pd_sf_account_v
+
+  - id: ld_dep_account_holder
+    data_product: dp_deposit_accounts
+    ossie_model: deposit_accounts
+    ossie_dataset: account_holder
+    grain: One row per account, customer, and role over an effective period
+    key: [account_id, customer_id, holder_role, effective_from]
+    bindings:
+      primary: pd_sf_account_holder_v
+
+  - id: ld_txn_posted_transaction
+    data_product: dp_posted_transactions
+    ossie_model: posted_transactions
+    ossie_dataset: posted_transaction
+    grain: One row per posted ledger event
+    key: [transaction_id]
+    bindings:
+      primary: pd_ice_posted_transaction
+      fallback: pd_sf_posted_transaction_v   # approved equivalent; separately reviewed binding

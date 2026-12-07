@@ -1,0 +1,39 @@
+# Customer 360 composition (use case 1). Composes the Party, Deposits, and Transactions products.
+# Each section is authorized and fetched separately and carries its own freshness.
+
+extend type Query {
+  customer360(
+    customerId: ID!
+    sections: [Customer360Section!]
+    window: DateRange
+  ): Customer360
+}
+
+enum Customer360Section {
+  PROFILE
+  DEPOSITS
+  TRANSACTIONS
+}
+
+type Customer360 {
+  customerId: ID!
+  traceId: ID!
+  profile: ProfileSection
+  deposits: DepositsSection
+  transactions(first: Int = 50, after: String): TransactionsSection
+}
+
+type ProfileSection {
+  meta: SectionMeta!
+  customer: PartyCustomer!
+}
+
+type DepositsSection {
+  meta: SectionMeta!
+  accounts: [DepAccountHolder!]!
+}
+
+type TransactionsSection {
+  meta: SectionMeta!
+  items: TxnTransactionConnection!
+}

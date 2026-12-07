@@ -1,0 +1,74 @@
+version: "0.3.0.dev0"
+name: posted_transactions
+description: Posted ledger events on deposit accounts for Dummy Bank. Owned by the Transactions domain (dom_transactions).
+ai_context:
+  instructions: "Use for posted activity. Amounts are positive; direction says whether money left or entered the account."
+datasets:
+  - name: posted_transaction
+    source: dbk_transactions.posted_transaction
+    primary_key: [transaction_id]
+    description: One row per posted ledger event.
+    ai_context:
+      synonyms: ["transaction", "activity", "posting", "payment"]
+      examples:
+        - "Latest posted transactions for account A1001"
+        - "Total debits last 30 days"
+    fields:
+      - name: transaction_id
+        expression: {sql: transaction_id}
+        datatype: String
+      - name: account_id
+        expression: {sql: account_id}
+        datatype: String
+        description: Deposit account ID owned by the Deposits domain.
+      - name: posted_at
+        expression: {sql: posted_at}
+        datatype: DateTimeTz
+        dimension: {is_time: true}
+        description: Instant the event posted to the ledger, in UTC.
+      - name: posted_date
+        expression: {sql: posted_date}
+        datatype: Date
+        dimension: {is_time: true}
+        description: Business date of the posting.
+      - name: amount
+        expression: {sql: amount}
+        datatype: Decimal
+        description: Positive amount in the transaction currency.
+      - name: currency
+        expression: {sql: currency}
+        datatype: String
+      - name: direction
+        expression: {sql: direction}
+        datatype: String
+        description: DEBIT or CREDIT.
+      - name: transaction_type
+        expression: {sql: transaction_type}
+        datatype: String
+        description: CARD_PURCHASE, ACH, WIRE, ATM, TRANSFER, INTEREST, or FEE.
+      - name: description
+        expression: {sql: description}
+        datatype: String
+      - name: merchant_name
+        expression: {sql: merchant_name}
+        datatype: String
+      - name: category
+        expression: {sql: category}
+        datatype: String
+      - name: channel
+        expression: {sql: channel}
+        datatype: String
+      - name: source_event_id
+        expression: {sql: source_event_id}
+        datatype: String
+        description: Upstream event ID used for deduplication.
+    metrics:
+      - name: transaction_count
+        expression: {sql: "COUNT(DISTINCT transaction_id)"}
+        datatype: Integer
+      - name: total_debits
+        expression: {sql: "SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE 0 END)"}
+        datatype: Decimal
+      - name: total_credits
+        expression: {sql: "SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE 0 END)"}
+        datatype: Decimal

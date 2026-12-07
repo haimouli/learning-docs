@@ -1,0 +1,112 @@
+# Platform module: domain-agnostic scalars, shared types, and release-scoped discovery.
+# Discovery fields are served from the active release and never read source systems.
+
+scalar Date
+scalar DateTime
+scalar Decimal
+scalar CurrencyCode
+scalar JSON
+
+type Query {
+  "Active release for the caller's environment."
+  release: ReleaseInfo!
+  "Domains the caller may see, optionally under a parent."
+  domains(parent: ID): [DomainNode!]!
+  "Data products in a domain the caller may see."
+  dataProducts(domain: ID!, first: Int = 25, after: String): DataProductConnection!
+  "Search approved business concepts (ontology) and their IRIs."
+  concepts(search: String, first: Int = 25, after: String): ConceptConnection!
+  "Dry-run an approved operation: required scopes and serving engine, with no source reads."
+  explain(operationId: ID!, args: JSON): PlanExplanation!
+}
+
+type ReleaseInfo {
+  releaseId: ID!
+  schemaVersion: String!
+  ossieSpecVersion: String!
+  activatedAt: DateTime!
+}
+
+type DomainNode {
+  id: ID!
+  name: String!
+  path: String!
+  parentId: ID
+}
+
+type DataProductNode {
+  id: ID!
+  name: String!
+  domainId: ID!
+  path: String!
+}
+
+type DataProductConnection {
+  edges: [DataProductEdge!]!
+  pageInfo: PageInfo!
+}
+
+type DataProductEdge {
+  cursor: String!
+  node: DataProductNode!
+}
+
+enum ConceptKind {
+  ENTITY
+  VALUE
+}
+
+type ConceptNode {
+  name: String!
+  kind: ConceptKind!
+  iri: String
+  description: String
+}
+
+type ConceptConnection {
+  edges: [ConceptEdge!]!
+  pageInfo: PageInfo!
+}
+
+type ConceptEdge {
+  cursor: String!
+  node: ConceptNode!
+}
+
+type PlanExplanation {
+  operationId: ID!
+  requiredScopes: [String!]!
+  servingEngine: String!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+"An amount with its currency. Amounts are exact decimals."
+type Money {
+  amount: Decimal!
+  currency: CurrencyCode!
+}
+
+input DateRange {
+  from: Date
+  to: Date
+}
+
+"""
+Per-section status. A section the caller is not entitled to is omitted rather than reported,
+so absence does not disclose that a product exists.
+"""
+type SectionMeta {
+  state: SectionState!
+  asOf: DateTime
+  releaseId: ID!
+}
+
+enum SectionState {
+  AVAILABLE
+  STALE
+  UNAVAILABLE
+}

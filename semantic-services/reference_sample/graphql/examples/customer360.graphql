@@ -1,0 +1,46 @@
+query Customer360($customerId: ID!, $window: DateRange) {
+  customer360(
+    customerId: $customerId
+    sections: [PROFILE, DEPOSITS, TRANSACTIONS]
+    window: $window
+  ) {
+    customerId
+    traceId
+    profile {
+      meta { state asOf releaseId }
+      customer { customerId displayName segment status email }
+    }
+    deposits {
+      meta { state asOf releaseId }
+      accounts {
+        role
+        account {
+          accountId
+          accountType
+          productName
+          status
+          currentBalance { amount currency }
+          balanceAsOf
+        }
+      }
+    }
+    transactions(first: 5) {
+      meta { state asOf releaseId }
+      items {
+        pageInfo { hasNextPage endCursor }
+        edges {
+          cursor
+          node {
+            transactionId
+            postedAt
+            amount { amount currency }
+            direction
+            transactionType
+            description
+            account { accountId }
+          }
+        }
+      }
+    }
+  }
+}

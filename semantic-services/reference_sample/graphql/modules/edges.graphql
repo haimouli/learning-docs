@@ -1,0 +1,34 @@
+# Cross-domain relation fields, generated from semantic/overlay/cross_domain_edges.yaml.
+# Each field belongs to an approved edge, not to either domain module.
+
+extend type DepAccountHolder {
+  "edge_holder_to_customer"
+  customer: PartyCustomer!
+}
+
+extend type PartyCustomer {
+  "edge_holder_to_customer. Accounts the caller may see through this customer, by role."
+  depositAccounts(
+    roles: [HolderRole!]
+    status: [AccountStatus!] = [OPEN]
+    first: Int = 50
+    after: String
+  ): DepAccountHolderConnection!
+}
+
+extend type TxnTransaction {
+  "edge_transaction_to_account"
+  account: DepAccount!
+}
+
+extend type DepAccount {
+  "edge_transaction_to_account"
+  transactions(
+    window: DateRange
+    direction: TransactionDirection
+    first: Int = 50
+    after: String
+  ): TxnTransactionConnection!
+  "edge_transaction_to_account. Served from the account-grain 30-day aggregate."
+  postedActivity30d: [TxnActivitySummary!]!
+}

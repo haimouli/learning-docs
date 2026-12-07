@@ -1,0 +1,76 @@
+version: "0.3.0.dev0"
+name: deposit_accounts_mapping
+description: >
+  Populates the Account concept from the deposit_accounts semantic model, including
+  the Account.held_by relationship that links an account to a Customer in a HolderRole.
+  Customer objects are referenced by enterprise customer ID and are populated by customer_master_mapping.
+ontology_ref:
+  name: dummy_bank
+  iri: ../ontology/dummy_bank.ontology.yaml
+semantic_model_ref:
+  name: deposit_accounts
+  iri: ../models/deposit_accounts.semantic_model.yaml
+concept_mappings:
+
+  - concept: Account
+    object_mappings:
+      - referent_mappings:
+          - relationship: id
+            expression: "account.account_id"
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - relationship: id
+              expression: "account.account_id"
+        children:
+          - relationship: account_type
+            object_mapping:
+              concept: AccountType
+              expression: "account.account_type"
+          - relationship: product_code
+            object_mapping:
+              concept: ProductCode
+              expression: "account.product_code"
+          - relationship: product_name
+            object_mapping:
+              concept: ProductName
+              expression: "account.product_name"
+          - relationship: status
+            object_mapping:
+              concept: AccountStatus
+              expression: "account.status"
+          - relationship: currency
+            object_mapping:
+              concept: CurrencyCode
+              expression: "account.currency"
+          - relationship: opened_on
+            object_mapping:
+              concept: Date
+              expression: "account.opened_on"
+          - relationship: closed_on
+            object_mapping:
+              concept: Date
+              expression: "account.closed_on"
+          - relationship: current_balance
+            object_mapping:
+              concept: Balance
+              expression: "account.current_balance"
+          - relationship: available_balance
+            object_mapping:
+              concept: Balance
+              expression: "account.available_balance"
+      - object_mapping:
+          referent_mappings:
+            - relationship: id
+              expression: "account_holder.account_id"
+        children:
+          - object_mapping:
+              concept: Customer
+              referent_mappings:
+                - relationship: id
+                  expression: "account_holder.customer_id"
+            children:
+              - relationship: held_by
+                object_mapping:
+                  concept: HolderRole
+                  expression: "account_holder.holder_role"

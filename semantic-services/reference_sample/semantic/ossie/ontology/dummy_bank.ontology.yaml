@@ -1,0 +1,380 @@
+version: "0.3.0.dev0"
+name: dummy_bank
+description: >
+  Dummy Bank ontology for customers, deposit accounts, and posted transactions.
+  Concepts are grouped by owning domain through IRI prefixes (party, dep, txn).
+  Ossie defines no cross-ontology extension, so shared and domain concepts live
+  in one ontology document governed by the enterprise ontology stewards.
+ai_context:
+  instructions: "A customer holds deposit accounts in a role. A transaction posts to exactly one account."
+prefixes:
+  party: https://data.dummybank.example/ns/party#
+  dep: https://data.dummybank.example/ns/deposits#
+  txn: https://data.dummybank.example/ns/transactions#
+
+ontology:
+
+  # ---- Shared value types -------------------------------------------------
+
+  - concept: CurrencyCode
+    type: ValueType
+    description: "ISO 4217 currency code."
+    extends: [ String ]
+    requires:
+      - "CurrencyCode == 'USD' OR CurrencyCode == 'CAD' OR CurrencyCode == 'EUR' OR CurrencyCode == 'GBP'"
+
+  # ---- Party domain -------------------------------------------------------
+
+  - concept: CustomerId
+    type: ValueType
+    description: "Opaque enterprise customer ID. Identifies a customer and never grants access."
+    extends: [ String ]
+
+  - concept: PartyType
+    type: ValueType
+    extends: [ String ]
+    requires:
+      - "PartyType == 'PERSON' OR PartyType == 'ORGANIZATION'"
+
+  - concept: CustomerStatus
+    type: ValueType
+    extends: [ String ]
+    requires:
+      - "CustomerStatus == 'ACTIVE' OR CustomerStatus == 'INACTIVE' OR CustomerStatus == 'CLOSED'"
+
+  - concept: PartyName
+    type: ValueType
+    extends: [ String ]
+
+  - concept: SegmentCode
+    type: ValueType
+    extends: [ String ]
+
+  - concept: CountryCode
+    type: ValueType
+    extends: [ String ]
+
+  - concept: EmailAddress
+    type: ValueType
+    extends: [ String ]
+
+  - concept: Customer
+    type: EntityType
+    description: "A person or organization that has a relationship with the bank."
+    iri: party:Customer
+    identify_by: [ id ]
+    relationships:
+      - name: id
+        iri: party:customerId
+        roles:
+          - concept: CustomerId
+        multiplicity: OneToOne
+        verbalizes:
+          - "{Customer} is identified by {CustomerId}"
+      - name: party_type
+        iri: party:partyType
+        roles:
+          - concept: PartyType
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Customer} is of party type {PartyType}"
+      - name: display_name
+        iri: party:displayName
+        roles:
+          - concept: PartyName
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Customer} is named {PartyName}"
+      - name: segment
+        iri: party:segment
+        roles:
+          - concept: SegmentCode
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Customer} is in segment {SegmentCode}"
+      - name: status
+        iri: party:status
+        roles:
+          - concept: CustomerStatus
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Customer} has status {CustomerStatus}"
+      - name: country
+        iri: party:country
+        roles:
+          - concept: CountryCode
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Customer} is based in {CountryCode}"
+      - name: email
+        iri: party:email
+        roles:
+          - concept: EmailAddress
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Customer} has email {EmailAddress}"
+      - name: customer_since
+        iri: party:customerSince
+        roles:
+          - concept: Date
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Customer} has been a customer since {Date}"
+
+  # ---- Deposits domain ----------------------------------------------------
+
+  - concept: AccountId
+    type: ValueType
+    extends: [ String ]
+
+  - concept: AccountType
+    type: ValueType
+    extends: [ String ]
+    requires:
+      - "AccountType == 'CHECKING' OR AccountType == 'SAVINGS' OR AccountType == 'MONEY_MARKET' OR AccountType == 'CERTIFICATE'"
+
+  - concept: AccountStatus
+    type: ValueType
+    extends: [ String ]
+    requires:
+      - "AccountStatus == 'OPEN' OR AccountStatus == 'CLOSED' OR AccountStatus == 'FROZEN'"
+
+  - concept: ProductCode
+    type: ValueType
+    extends: [ String ]
+
+  - concept: ProductName
+    type: ValueType
+    extends: [ String ]
+
+  - concept: Balance
+    type: ValueType
+    description: "A monetary balance in the currency of its account. Overdrafts can be negative."
+    extends: [ Decimal ]
+
+  - concept: HolderRole
+    type: ValueType
+    extends: [ String ]
+    requires:
+      - "HolderRole == 'OWNER' OR HolderRole == 'JOINT_OWNER' OR HolderRole == 'AUTHORIZED_USER' OR HolderRole == 'BENEFICIARY'"
+
+  - concept: Account
+    type: EntityType
+    description: "A deposit account: checking, savings, money market, or certificate."
+    iri: dep:Account
+    identify_by: [ id ]
+    relationships:
+      - name: id
+        iri: dep:accountId
+        roles:
+          - concept: AccountId
+        multiplicity: OneToOne
+        verbalizes:
+          - "{Account} is identified by {AccountId}"
+      - name: account_type
+        iri: dep:accountType
+        roles:
+          - concept: AccountType
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} is of type {AccountType}"
+      - name: product_code
+        iri: dep:productCode
+        roles:
+          - concept: ProductCode
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} is product {ProductCode}"
+      - name: product_name
+        iri: dep:productName
+        roles:
+          - concept: ProductName
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} is named {ProductName}"
+      - name: status
+        iri: dep:status
+        roles:
+          - concept: AccountStatus
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} has status {AccountStatus}"
+      - name: currency
+        iri: dep:currency
+        roles:
+          - concept: CurrencyCode
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} is denominated in {CurrencyCode}"
+      - name: opened_on
+        iri: dep:openedOn
+        roles:
+          - concept: Date
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} was opened on {Date}"
+      - name: closed_on
+        iri: dep:closedOn
+        roles:
+          - concept: Date
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} was closed on {Date}"
+      - name: current_balance
+        iri: dep:currentBalance
+        roles:
+          - concept: Balance
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} has current balance {Balance}"
+      - name: available_balance
+        iri: dep:availableBalance
+        roles:
+          - concept: Balance
+            name: available
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Account} has available balance {Balance:available}"
+      - name: held_by
+        description: >
+          A customer holds the account in a role. Effective dates stay in the
+          semantic model, so this relationship has no multiplicity.
+        iri: dep:heldBy
+        roles:
+          - concept: Customer
+          - concept: HolderRole
+        verbalizes:
+          - "{Account} is held by {Customer} as {HolderRole}"
+
+  # ---- Transactions domain ------------------------------------------------
+
+  - concept: TransactionId
+    type: ValueType
+    extends: [ String ]
+
+  - concept: TransactionAmount
+    type: ValueType
+    description: "A positive amount. The direction says whether money left or entered the account."
+    extends: [ Decimal ]
+    requires:
+      - "TransactionAmount > 0"
+
+  - concept: TransactionDirection
+    type: ValueType
+    extends: [ String ]
+    requires:
+      - "TransactionDirection == 'DEBIT' OR TransactionDirection == 'CREDIT'"
+
+  - concept: TransactionType
+    type: ValueType
+    extends: [ String ]
+    requires:
+      - "TransactionType == 'CARD_PURCHASE' OR TransactionType == 'ACH' OR TransactionType == 'WIRE' OR TransactionType == 'ATM' OR TransactionType == 'TRANSFER' OR TransactionType == 'INTEREST' OR TransactionType == 'FEE'"
+
+  - concept: TransactionDescription
+    type: ValueType
+    extends: [ String ]
+
+  - concept: MerchantName
+    type: ValueType
+    extends: [ String ]
+
+  - concept: TransactionCategory
+    type: ValueType
+    extends: [ String ]
+
+  - concept: Channel
+    type: ValueType
+    extends: [ String ]
+
+  - concept: Transaction
+    type: EntityType
+    description: "A posted ledger event on a deposit account."
+    iri: txn:Transaction
+    identify_by: [ id ]
+    relationships:
+      - name: id
+        iri: txn:transactionId
+        roles:
+          - concept: TransactionId
+        multiplicity: OneToOne
+        verbalizes:
+          - "{Transaction} is identified by {TransactionId}"
+      - name: posted_to
+        iri: txn:postedTo
+        roles:
+          - concept: Account
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} posted to {Account}"
+          - "{Account} received {Transaction}"
+      - name: posted_at
+        iri: txn:postedAt
+        roles:
+          - concept: DateTime
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} posted at {DateTime}"
+      - name: posted_date
+        iri: txn:postedDate
+        roles:
+          - concept: Date
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} has business date {Date}"
+      - name: amount
+        iri: txn:amount
+        roles:
+          - concept: TransactionAmount
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} has amount {TransactionAmount}"
+      - name: currency
+        iri: txn:currency
+        roles:
+          - concept: CurrencyCode
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} is denominated in {CurrencyCode}"
+      - name: direction
+        iri: txn:direction
+        roles:
+          - concept: TransactionDirection
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} has direction {TransactionDirection}"
+      - name: transaction_type
+        iri: txn:transactionType
+        roles:
+          - concept: TransactionType
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} is of type {TransactionType}"
+      - name: description
+        iri: txn:description
+        roles:
+          - concept: TransactionDescription
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} is described as {TransactionDescription}"
+      - name: merchant
+        iri: txn:merchant
+        roles:
+          - concept: MerchantName
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} is with merchant {MerchantName}"
+      - name: category
+        iri: txn:category
+        roles:
+          - concept: TransactionCategory
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} is in category {TransactionCategory}"
+      - name: channel
+        iri: txn:channel
+        roles:
+          - concept: Channel
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Transaction} came through channel {Channel}"

@@ -1,0 +1,20 @@
+query AccountsForCustomer($customerId: ID!) {
+  customer(customerId: $customerId) {
+    customerId
+    displayName
+    depositAccounts(roles: [OWNER, JOINT_OWNER], status: [OPEN], first: 10) {
+      pageInfo { hasNextPage endCursor }
+      edges {
+        node {
+          role
+          account {
+            accountId
+            productName
+            currentBalance { amount currency }
+            postedActivity30d { currency totalDebits totalCredits transactionCount meta { state asOf } }
+          }
+        }
+      }
+    }
+  }
+}

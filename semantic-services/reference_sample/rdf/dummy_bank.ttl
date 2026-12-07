@@ -1,0 +1,71 @@
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix party: <https://data.dummybank.example/ns/party#> .
+@prefix dep:   <https://data.dummybank.example/ns/deposits#> .
+@prefix txn:   <https://data.dummybank.example/ns/transactions#> .
+
+# RDF/OWL projection of semantic/ossie/ontology/dummy_bank.ontology.yaml.
+# Class and property IRIs come from the Ossie `iri` fields. This is the shape of the artifact the
+# platform compiler emits for Neptune; it is written by hand here for review.
+
+<https://data.dummybank.example/ns/dummy_bank> a owl:Ontology ;
+    rdfs:label "Dummy Bank ontology" ;
+    owl:versionInfo "1.0.0" .
+
+# ---- Party ----------------------------------------------------------------
+party:Customer a owl:Class ; rdfs:label "Customer" ;
+    rdfs:comment "A person or organization that has a relationship with the bank." .
+
+party:customerId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain party:Customer ; rdfs:range xsd:string .
+party:partyType a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain party:Customer ; rdfs:range xsd:string .
+party:displayName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain party:Customer ; rdfs:range xsd:string .
+party:segment a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain party:Customer ; rdfs:range xsd:string .
+party:status a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain party:Customer ; rdfs:range xsd:string .
+party:country a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain party:Customer ; rdfs:range xsd:string .
+party:email a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain party:Customer ; rdfs:range xsd:string .
+party:customerSince a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain party:Customer ; rdfs:range xsd:date .
+
+# ---- Deposits -------------------------------------------------------------
+dep:Account a owl:Class ; rdfs:label "Account" ;
+    rdfs:comment "A deposit account: checking, savings, money market, or certificate." .
+
+dep:accountId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:string .
+dep:accountType a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:string .
+dep:productCode a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:string .
+dep:productName a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:string .
+dep:status a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:string .
+dep:currency a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:string .
+dep:openedOn a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:date .
+dep:closedOn a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:date .
+dep:currentBalance a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:decimal .
+dep:availableBalance a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Account ; rdfs:range xsd:decimal .
+
+# Account.held_by is ternary in Ossie (Account, Customer, HolderRole). RDF has no n-ary property,
+# so the compiler reifies it as dep:Holding. dep:heldBy keeps the Ossie IRI as the shortcut link.
+dep:Holding a owl:Class ; rdfs:label "Holding" ;
+    rdfs:comment "Reification of Account.held_by (Account, Customer, HolderRole) with an effective period." .
+dep:heldBy a owl:ObjectProperty ; rdfs:domain dep:Account ; rdfs:range party:Customer ;
+    rdfs:comment "Shortcut for any customer in a current holding; derived from dep:Holding." .
+dep:holdingAccount a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain dep:Holding ; rdfs:range dep:Account .
+dep:holdingCustomer a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain dep:Holding ; rdfs:range party:Customer .
+dep:holdingRole a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Holding ; rdfs:range xsd:string .
+dep:effectiveFrom a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Holding ; rdfs:range xsd:date .
+dep:effectiveTo a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain dep:Holding ; rdfs:range xsd:date .
+
+# ---- Transactions ---------------------------------------------------------
+txn:Transaction a owl:Class ; rdfs:label "Transaction" ;
+    rdfs:comment "A posted ledger event on a deposit account." .
+
+txn:transactionId a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:string .
+txn:postedTo a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range dep:Account .
+txn:postedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:dateTime .
+txn:postedDate a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:date .
+txn:amount a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:decimal .
+txn:currency a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:string .
+txn:direction a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:string .
+txn:transactionType a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:string .
+txn:description a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:string .
+txn:merchant a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:string .
+txn:category a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:string .
+txn:channel a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain txn:Transaction ; rdfs:range xsd:string .

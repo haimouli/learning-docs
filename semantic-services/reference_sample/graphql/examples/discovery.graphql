@@ -1,0 +1,12 @@
+query Discover {
+  release { releaseId schemaVersion ossieSpecVersion }
+  domains { id name path parentId }
+  concepts(search: "account", first: 5) {
+    edges { node { name kind iri } }
+  }
+  explain(operationId: "txn.transaction.listByAccount", args: { accountId: "A1001" }) {
+    operationId
+    requiredScopes
+    servingEngine
+  }
+}

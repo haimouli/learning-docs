@@ -1,0 +1,50 @@
+version: "0.3.0.dev0"
+name: customer_master_mapping
+description: Populates the Customer concept of the dummy_bank ontology from the customer_master semantic model.
+ontology_ref:
+  name: dummy_bank
+  iri: ../ontology/dummy_bank.ontology.yaml
+semantic_model_ref:
+  name: customer_master
+  iri: ../models/customer_master.semantic_model.yaml
+concept_mappings:
+
+  - concept: Customer
+    object_mappings:
+      - referent_mappings:
+          - relationship: id
+            expression: "customer.customer_id"
+    link_mappings:
+      - object_mapping:
+          referent_mappings:
+            - relationship: id
+              expression: "customer.customer_id"
+        children:
+          - relationship: party_type
+            object_mapping:
+              concept: PartyType
+              expression: "customer.party_type"
+          - relationship: display_name
+            object_mapping:
+              concept: PartyName
+              expression: "customer.display_name"
+          - relationship: segment
+            object_mapping:
+              concept: SegmentCode
+              expression: "customer.segment"
+          - relationship: status
+            object_mapping:
+              concept: CustomerStatus
+              expression: "customer.status"
+          - relationship: country
+            object_mapping:
+              concept: CountryCode
+              expression: "customer.country_code"
+          - relationship: email
+            object_mapping:
+              concept: EmailAddress
+              expression: "customer.email"
+          - relationship: customer_since
+            object_mapping:
+              concept: Date
+              expression: "customer.customer_since"
