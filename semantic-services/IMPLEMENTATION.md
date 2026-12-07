@@ -1,6 +1,6 @@
 # Implementation plan
 
-Plan to build the Semantic Services platform described in [SEMANTIC_SERVICES_TUTORIALS.md](SEMANTIC_SERVICES_TUTORIALS.md), using [reference_sample/](reference_sample/README.md) as the reference artifacts. This is a plan only. Durations, team sizes, and tooling choices are proposals for review, not commitments.
+Plan to build the Semantic Services platform described in [ARCHITECTURE.md](ARCHITECTURE.md), using [reference_sample/](reference_sample/README.md) as the reference artifacts. This is a plan only. Durations, team sizes, and tooling choices are proposals for review, not commitments.
 
 ## Principles
 
@@ -12,9 +12,11 @@ Plan to build the Semantic Services platform described in [SEMANTIC_SERVICES_TUT
 6. **Pin and verify external dependencies.** Apache Ossie is incubating (spec `0.3.0.dev0`). DataHub version and edition are confirmed in Phase 0.
 7. **The registry is the system of record for contracts.** Data products and their contracts live in PostgreSQL with an enforced change workflow. See [registry/README.md](registry/README.md).
 
-## Proposed repository layout
+## Repository layout
 
-One monorepo for platform code, with independent build and deploy pipelines per top-level folder. Domain content is not in the repo. It lives in the registry database and is authored through the control-plane API.
+For production, the recommended topology separates the control plane, query service, shared contracts, aggregate refresh, authoring UI, and infrastructure into dedicated repositories with separate CI/CD OIDC roles and release cadences. See [REPO_STRUCTURE.md](REPO_STRUCTURE.md) for the full multi-repo split, contract-versioning rules, and trade-offs.
+
+If a small team starts with a single monorepo for Phase 0–1 prototyping (splitting out `semantic-query-service` and `semantic-contracts` once the bundle schema freezes), organize it with independent build and deploy pipelines per top-level folder. In either topology, domain content is never stored in Git—it lives in the PostgreSQL registry and is authored through the control-plane API.
 
 ```
 semantic-services-platform/
@@ -56,7 +58,7 @@ semantic-services-platform/
 ├── docs/
 │   ├── adr/                          Decision records
 │   ├── runbooks/                     Release, rollback, revocation, incident
-│   └── reference/                    The v7 instructions
+│   └── reference/                    ARCHITECTURE.md and supporting specs
 └── CODEOWNERS                        Platform code ownership only
 ```
 
@@ -69,7 +71,8 @@ Why this split:
 | Registry (Postgres) vs repo | Hundreds of products with different owners and approvers need an enforced workflow, queries across owners and dependencies, and no repository growth. The database, not convention, enforces the lifecycle and separation of duties |
 | `control-plane/` vs `query-service/` | Different identities (write vs read-only), failure domains, and release cadence. The query service never imports control-plane code and never connects to the registry |
 | `workflow/` vs `validation-worker/` | Validation is slow and uses the Ossie toolchain, so it runs in workers outside database transactions. The workflow service only records results and moves states |
-| `libs/` | The only shared code. It holds contracts and utilities, and it is versioned so both planes can upgrade independently |
+| `ossie-loader/` in control plane | Isolates the incubating Ossie SDK (`0.3.0.dev0`) to the control plane; the query service only consumes compiled release bundles |
+| `libs/` (`semantic-contracts`) | The only shared code across planes. Holds versioned bundle, policy, and observability contracts so control and query planes upgrade independently |
 | `aggregate-refresh/` separate | A third write identity (cache writer) with its own schedule and failure handling |
 | `fixtures/` | The reference sample becomes the regression fixture for the registry, validators, and compiler |
 
@@ -107,35 +110,11 @@ Lifecycle of a change: `DRAFT` → `IN_PROGRESS` → `SUBMITTED` → `APPROVAL_P
 
 Approval never writes to Neptune, OpenSearch, or ElastiCache. Writing at approval time would let a query see a graph from one version and an index from another, interleave several approved changes with no consistent release, and skip verification of the whole assembled release.
 
-### What is stored where, and when
-
-| Store | Content | Written by | When | Role |
-| ----- | ----- | ----- | ----- | ----- |
-| Aurora PostgreSQL registry | Products, change workflow, immutable artifact versions, approvals, releases, audit | Control-plane API and workflow service | Throughout authoring and release | System of record for contracts |
-| S3 object-lock export | Copy of each registered version | Workflow service | After registration | Recovery path that does not depend on the database |
-| DataHub | Catalog facts and the registered artifact versions | `datahub-sync` | After registration and on reconciliation | Metadata source of truth |
-| S3 release bundles and manifest | Compiled artifacts, checksums, and the active manifest pointer | Publisher | Release build and activation | What the query service loads |
-| Neptune | RDF/OWL graph and SHACL-validated bindings | Publisher | Stage (versioned graph) | Derived. Rebuildable |
-| OpenSearch | Terms, synonyms, field and operation documents (release-tagged) | Publisher | Stage (versioned index) | Derived. Rebuildable |
-| ElastiCache plans and metadata | Release-keyed plan and term cache | Query service on demand, optionally pre-warmed by the publisher after activation | After activation | Disposable. Never a source of truth |
-| ElastiCache aggregates | Customer aggregates | `aggregate-refresh` | On the refresh schedule | Separate keyspace, not release metadata |
-
-Caching rules: caches are keyed by release ID, so activating or rolling back never serves stale entries from another release. Entitlements and revocations are not cached with plans and are checked on every request.
+For the full store ownership matrix, caching rules, and per-workload IAM boundary map, see [ARCHITECTURE.md](ARCHITECTURE.md#storage-ownership-projections-and-workload-identities).
 
 ### Registry trade-offs
 
 Compared with keeping contracts in Git, the registry gives an enforced workflow, queries across owners and dependencies, and a small footprint. It gives up pull-request review, CODEOWNERS routing, diff, blame, and offline editing, so the platform must provide diff, review, and approval screens or APIs. A read-only Git mirror can be added for audit and diff. Losing the database loses the source of truth, so the registry needs point-in-time recovery, cross-region snapshots, and the S3 object-lock export.
-
-## Workload and identity map
-
-| Workload | Runs on | Writes | Reads | IAM |
-| ----- | ----- | ----- | ----- | ----- |
-| Query API | EKS | Nothing in stores. Audit and metrics only | Active manifest and release bundle, Neptune, OpenSearch, plan cache, aggregate cache, Athena, Snowflake, enterprise policy and LLM gateway | Read-only role |
-| Control-plane API and workflow service | EKS | Registry database (Aurora PostgreSQL), S3 object-lock export, DataHub write-back | DataHub, registry | Registry read-write role |
-| Validation worker | EKS | Validation results in the registry | Registry (working copy and revision items) | Registry role limited to validation tables |
-| Publisher worker | EKS | Neptune, OpenSearch (staged versions), S3 bundles and active manifest, release status in the registry | Registry (approved versions), release bundles | Stage and activate role |
-| Aggregate refresh | EKS or scheduled job | Aggregate cache keyspace | Lake or Snowflake durable aggregates | Cache write role |
-| CI/CD | Pipeline runner | Platform images and infrastructure | Platform repository | Pipeline role, no runtime or registry access |
 
 ## Phases
 
@@ -165,11 +144,11 @@ Phases overlap where noted. Exit criteria are testable and are the only gate to 
 | ----- | ----- |
 | `registry/` | Production migrations, seed data for the org hierarchy, roles, and approval rules. Load the three sample products as a fixture |
 | `control-plane/workflow` | State machine service over the database guards: create, edit working copy, submit and freeze a revision, evaluate approval rules into requirements, record decisions, register immutable versions, fill the dependency index, rebase and supersede logic |
-| `control-plane/validation-worker` | Queue polling, temp-folder materialization in the Ossie layout, Ossie gates 1 to 5, platform gates, and reports stored per revision and gate |
+| `control-plane/validation-worker` | Two-stage validation DAG (Stage A parallel per-artifact Ossie/DataHub gates with digest memoization; Stage B join barrier for cross-doc, dependents, compile, and SHACL), scaled with KEDA over `validation_run` (`FOR UPDATE SKIP LOCKED`) or SQS. See [ARCHITECTURE.md](ARCHITECTURE.md#worker-architecture-and-definitions) |
 | `control-plane/validator` | Ossie and platform gates as a library and CLI that validate changed products and their dependents. Check that every bound physical URN and column exists in the pinned DataHub snapshot. Productionize `reference_sample/tools/validate_sample.py` |
 | Ontology assembly | Assemble the enterprise and per-product fragments into one Ossie ontology document and run the Ossie validator on the result. Decide from this prototype whether to keep the fragment approach |
-| `control-plane/compiler` | Generate GraphQL SDL, OWL/RDF, SHACL, OpenSearch documents, and the query registry from registered versions. Diff the output against the sample |
-| `control-plane/datahub-sync` | Scheduled reconciliation baseline: pin a snapshot digest, check that referenced URNs exist, and write registered artifact versions back. Event hooks are optional and deferred |
+| `control-plane/compiler` | Map-reduce compilation: compile changed products' GraphQL SDL, OWL/RDF, SHACL, OpenSearch docs, and query registry in parallel (reusing cached fragments by digest for unchanged products), then assemble one deterministic bundle. Diff the output against the sample |
+| `control-plane/datahub-sync` | Scheduled reconciliation sharded by platform (Snowflake, Glue/Iceberg) and domain: pin a snapshot digest, check referenced URNs, and write registered versions back via async post-approval outbox workers. Event hooks are optional and deferred |
 | `libs/release-bundle` | Bundle and manifest format with checksums, Ossie spec and validator versions, and the DataHub snapshot digest |
 
 **Exit:**
@@ -189,9 +168,9 @@ Phases overlap where noted. Exit criteria are testable and are the only gate to 
 | `infra/stores` | Neptune, OpenSearch, ElastiCache, and S3 buckets with KMS in dev and test. Aurora PostgreSQL in test and prod with PITR and cross-region snapshots |
 | `control-plane/api` | The endpoints in `registry/README.md`: products, DataHub dataset browse and scaffold, changes, working-copy items, validations, submit and withdraw, decisions, cancel, worklists, releases, audit. Idempotency keys, `row_version` checks, and trace IDs on every write |
 | `authoring-ui` | Owner and approver screens: DataHub dataset picker, scaffold, working copy editor with validation reports and a preview of generated artifacts, diff against the current version, approval worklist, and change history. Start with the minimum, or ship API-only first |
-| `control-plane/publisher` | Stage Neptune and OpenSearch versions, verify them, check resolver and schema compatibility, activate through `activate_release`, roll back to a retained release |
+| `control-plane/publisher` | Parallel staging (Neptune Bulk Loader from S3 + OpenSearch bulk index), parallel verification (SHACL, resolver/schema compatibility, golden & policy suites), compare-and-set `activate_release`, post-activation pod notification & cache pre-warming, and rollback |
 | Release approval | Production release needs a release manager approval recorded in `release_approval` |
-| Recovery | S3 object-lock export after each registration, and a drill that rebuilds a release without the database |
+| Recovery | Async post-approval outbox workers for S3 object-lock export, DataHub write-back, and notifications (with retries and DLQ), plus a drill that rebuilds a release without the database |
 | IAM | Separate registry, validation, and stage-activate roles. Prove the query plane's role cannot reach the registry or write to the stores |
 | Runbooks | Release, rollback, failed staging, and manual override |
 
@@ -229,7 +208,7 @@ Phases overlap where noted. Exit criteria are testable and are the only gate to 
 | ----- | ----- |
 | `product definitions` | Party, Deposits, and Transactions registered in dev and test through the workflow, with real or realistic synthetic sources |
 | Edges | Both sample edges registered as artifacts, approved by both owners, with change notification and the deprecation window |
-| `query-service` | `customer`, `depositAccount`, relation fields from edges, `customer360` with section freshness and per-section failure policy, bounded parallel fan-out |
+| `query-service` | `customer`, `depositAccount`, relation fields from edges, `customer360` with section freshness and per-section failure policy, bounded `asyncio` section fan-out, batched multi-account Athena/Snowflake reads (avoiding per-account Athena fan-out), and Strawberry DataLoader for nested edges |
 | Policy | Role-based access per account (owner, joint owner, authorized user, beneficiary) evaluated per domain and product |
 | Tests | Joint ownership, relationship change, revoked access, cross-domain permission boundary, source timeout, stale section |
 
@@ -241,7 +220,7 @@ Phases overlap where noted. Exit criteria are testable and are the only gate to 
 
 | Component | Deliverable |
 | ----- | ----- |
-| `query-service/nl` | Intent resolution from OpenSearch candidates and Neptune term lookups, LLM gateway client with redacted prompts, typed plan output |
+| `query-service/nl` | Parallel pre-flight (entitlement/scope resolution + OpenSearch candidate retrieval) followed by Neptune/RDF binding lookup, LLM gateway client with redacted prompts, and typed plan output |
 | `query-service/planner` | Validate the plan, bind an approved operation, enforce limits, plan cache keyed by release and scope |
 | `/query/v1/nl` | Execute, plus `planOnly=true` |
 | Tests | Ambiguous intent, unsupported request, identity ambiguity, prompt injection attempts, and a model returning an unapproved operation |
@@ -254,7 +233,7 @@ Phases overlap where noted. Exit criteria are testable and are the only gate to 
 
 | Component | Deliverable |
 | ----- | ----- |
-| `aggregate-refresh` | Account-grain 30-day totals from the durable source into a separate keyspace, with watermark, version, TTL, and out-of-order protection |
+| `aggregate-refresh` | Bucket-sharded workers (aligned to Iceberg `bucket(32, account_id)`) computing account-grain 30-day totals into a separate ElastiCache keyspace via Valkey pipelining, with watermark, version, TTL, and out-of-order protection |
 | `query-service` | `postedActivity30d` with fresh hit, stale hit, miss, and failed refresh behavior. Authorize before lookup |
 | Reconciliation | Compare cached totals with source on a schedule |
 | Capacity | Load test the live fan-out path and the aggregate path. Record the numbers that would justify moving to a materialized Customer 360 read model |

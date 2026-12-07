@@ -15,9 +15,11 @@ All data and names are synthetic.
 
 | File | Purpose |
 | ----- | ----- |
-| [SEMANTIC_SERVICES_TUTORIALS.md](SEMANTIC_SERVICES_TUTORIALS.md) | **Current** architecture instructions. Attach it to an AI assistant to produce the proposal. It includes the design requirements, API surface, Ossie validation gates, diagrams, and a pointer to the sample. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | **Platform architecture.** Building blocks, C4 and deployment diagrams, hierarchical namespacing, Apache Ossie rules, DataHub onboarding, control-plane validation gates, API surface, storage matrix, and workload identities. |
+| [SEMANTIC_SERVICES_TUTORIALS.md](SEMANTIC_SERVICES_TUTORIALS.md) | AI-assistant prompt instructions. Attach it alongside [ARCHITECTURE.md](ARCHITECTURE.md) to generate a firm-specific architecture proposal. |
 | [reference_sample/](reference_sample/README.md) | Validated reference sample (a fictional bank): hierarchy, catalog, Ossie documents, platform overlay, GraphQL modules, RDF and SHACL, sample data, and checks. |
-| [IMPLEMENTATION.md](IMPLEMENTATION.md) | Phased implementation plan, with a proposed repository layout that separates the control plane, query service, and registry. |
+| [IMPLEMENTATION.md](IMPLEMENTATION.md) | Phased implementation plan, scale assumptions, decisions needed, risks, and staffing. |
+| [REPO_STRUCTURE.md](REPO_STRUCTURE.md) | Recommended multi-repo layout separating `semantic-control-plane`, `semantic-query-service`, `semantic-contracts`, `semantic-aggregate-refresh`, `semantic-authoring-ui`, and `semantic-platform-infra`. |
 | [END_TO_END_FLOW.md](END_TO_END_FLOW.md) | Sunny-day flow from product registration through approval, release, and a customer query. |
 | [registry/](registry/README.md) | Postgres registry design: data model, change lifecycle (`DRAFT` to `PUBLISHED`), approval rules, and a schema tested on a real PostgreSQL. |
 | [NAMING_STANDARDS.md](NAMING_STANDARDS.md) | Naming conventions for files, identifiers, GraphQL, and operations. |
@@ -26,8 +28,10 @@ All data and names are synthetic.
 
 ```
 semantic-services/
-├── SEMANTIC_SERVICES_TUTORIALS.md      Current instructions
+├── ARCHITECTURE.md                     Platform architecture, diagrams, APIs, and governance
+├── SEMANTIC_SERVICES_TUTORIALS.md      AI-assistant prompt wrapper referencing ARCHITECTURE.md
 ├── IMPLEMENTATION.md                   Phased implementation plan
+├── REPO_STRUCTURE.md                   Recommended multi-repo topology and boundaries
 ├── END_TO_END_FLOW.md                  Sunny-day flow, registration to query
 ├── NAMING_STANDARDS.md                 Naming conventions
 ├── README.md
@@ -44,14 +48,14 @@ semantic-services/
 | Version | Change |
 | ----- | ----- |
 | v6 | Reframed as a domain-agnostic Semantic Services platform. Added Apache Ossie, DataHub as metadata source of truth, a merged consumer class, control-plane and GraphQL API surface, Ossie CI/CD gates, and SVG block diagrams with rounded orthogonal connectors. Archived in [archive/](archive). |
-| v7 (current) | Integrated the reference sample and corrected the design where it disagreed: cross-domain links are overlay edges, one ontology with IRIs prefixed per domain, reified n-ary relationships, and SHACL-SPARQL for cross-entity rules. Replaced the Git and CI/CD authoring flow with a Postgres registry and a control-plane change workflow: Ossie gates now run in the control plane on submit, and the API, diagrams, and sequence diagram follow. Files are now unversioned, and older versions live in `archive/`. |
+| v7 (current) | Integrated the reference sample and corrected the design where it disagreed: cross-domain links are overlay edges, one ontology with IRIs prefixed per domain, reified n-ary relationships, and SHACL-SPARQL for cross-entity rules. Replaced the Git and CI/CD authoring flow with a Postgres registry and a control-plane change workflow: Ossie gates now run in the control plane on submit, and the API, diagrams, and sequence diagram follow. Split all platform architecture content into [ARCHITECTURE.md](ARCHITECTURE.md) and kept [SEMANTIC_SERVICES_TUTORIALS.md](SEMANTIC_SERVICES_TUTORIALS.md) as the AI-assistant prompt wrapper. Files are now unversioned, and older versions live in `archive/`. |
 
 Earlier versions (v3 to v5, the original Customer 360 instructions and their diagram revisions) were removed.
 
 ## Diagrams
 
-* Block diagrams (C4 L1 to L3, deployment, control-plane Ossie validation gates) are hand-built SVGs in [diagrams/](diagrams). Edit the SVG directly. The current instructions reference the files. The archived v6 uses its own copies in [diagrams/archive/v6/](diagrams/archive/v6).
-* Sequence diagrams are Mermaid blocks inside the instructions. VS Code's built-in Markdown preview renders Mermaid in recent versions. Older versions need a Mermaid preview extension.
+* Block diagrams (C4 L1 to L3, deployment, control-plane Ossie validation gates, worker pools and fan-out) are hand-built SVGs in [diagrams/](diagrams). Edit the SVG directly. [ARCHITECTURE.md](ARCHITECTURE.md) references the current files. The archived v6 uses its own copies in [diagrams/archive/v6/](diagrams/archive/v6).
+* Sequence diagrams are Mermaid blocks inside [ARCHITECTURE.md](ARCHITECTURE.md) and [END_TO_END_FLOW.md](END_TO_END_FLOW.md). VS Code's built-in Markdown preview renders Mermaid in recent versions. Older versions need a Mermaid preview extension.
 * Mermaid cannot draw rounded orthogonal connectors, which is why the block diagrams are SVG.
 
 ## Validate the sample

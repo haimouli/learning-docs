@@ -1,6 +1,6 @@
 # Reference sample
 
-A small, synthetic bank (the fictional "Dummy Bank") that exercises every layer of the Semantic Services design for customers, deposit accounts, and posted transactions. It is the reference for the shape of the artifacts in the architecture instructions.
+A small, synthetic bank (the fictional "Dummy Bank") that exercises every layer of the Semantic Services design for customers, deposit accounts, and posted transactions. It is the reference for the shape of the artifacts in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 All data is made up. Nothing here connects to a real system.
 
